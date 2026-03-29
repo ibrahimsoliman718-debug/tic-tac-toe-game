@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic-Tac-Toe Pro</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: linear-gradient(135deg, #ff758c, #ff7eb3, #ffb199);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+}
+
+h1, p { text-align: center; }
+button {
+  margin: 10px;
+  padding: 12px 28px;
+  font-size: 1.2em;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  transition: transform 0.2s, background 0.2s;
+}
+
+button:hover { transform: scale(1.05); }
+
+.button-main { background: #ff6f61; color: #fff; }
+.button-back { background: #4cd137; color: #fff; }
+
+.hidden { display: none; }
+
+/* Game board */
+.game {
+  display: grid;
+  grid-template-columns: repeat(3, 100px);
+  gap: 12px;
+  justify-content: center;
+  margin-top: 25px;
+}
+
+.cell {
+  width: 100px;
+  height: 100px;
+  background: #fff;
+  color: #111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 50px;
+  cursor: pointer;
+  border-radius: 20px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+  transition: transform 0.2s, background 0.2s;
+}
+
+.cell:hover { transform: scale(1.05); }
+
+#status { margin-top: 15px; font-size: 1.2em; }
+
+/* Input fields */
+input {
+  margin: 5px;
+  padding: 8px;
+  font-size: 1em;
+  border-radius: 8px;
+  border: none;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<h1>🎮 Welcome to Tic-Tac-Toe!</h1>
+
+<!-- Welcome Screen -->
+<div id="welcomeScreen">
+  <p>اختر طريقة اللعب:</p>
+  <button class="button-main" onclick="chooseMode('human')">مع شخص آخر</button>
+  <button class="button-main" onclick="chooseMode('ai')">مع الكمبيوتر</button>
+</div>
+
+<!-- Name Input Screen -->
+<div id="nameScreen" class="hidden">
+  <div id="humanNames" class="hidden">
+    <p>اكتب أسماء اللاعبين:</p>
+    <input id="player1Name" placeholder="اسم اللاعب الأول">
+    <input id="player2Name" placeholder="اسم اللاعب الثاني"><br>
+    <button class="button-main" onclick="startGame()">ابدأ اللعبة</button>
+    <button class="button-back" onclick="backToWelcome()">⬅ Back</button>
+  </div>
+  <div id="aiName" class="hidden">
+    <p>اكتب اسمك:</p>
+    <input id="playerName" placeholder="اسمك"><br>
+    <p>اختر مستوى الكمبيوتر:</p>
+    <button class="button-main" onclick="startGame('easy')">سهل</button>
+    <button class="button-main" onclick="startGame('medium')">متوسط</button>
+    <button class="button-main" onclick="startGame('hard')">صعب</button><br>
+    <button class="button-back" onclick="backToWelcome()">⬅ Back</button>
+  </div>
+</div>
+
+<!-- Game Screen -->
+<div id="gameScreen" class="hidden">
+  <p id="status"></p>
+  <div class="game" id="game"></div>
+  <button class="button-main" id="restart">Restart 🔄</button>
+  <button class="button-back" onclick="backToWelcome()">⬅ Back</button>
+</div>
+
+<script>
+let mode = null;
+let aiLevel = null;
+let board = ["","","","","","","","",""];
+let currentPlayer = "X";
+let playerNames = { X:"Player 1", O:"Player 2" };
+
+// Elements
+const welcomeScreen = document.getElementById("welcomeScreen");
+const nameScreen = document.getElementById("nameScreen");
+const humanNames = document.getElementById("humanNames");
+const aiName = document.getElementById("aiName");
+const gameScreen = document.getElementById("gameScreen");
+const statusText = document.getElementById("status");
+const game = document.getElementById("game");
+const restartBtn = document.getElementById("restart");
+
+// --- Navigation ---
+function backToWelcome() {
+  gameScreen.classList.add("hidden");
+  nameScreen.classList.add("hidden");
+  humanNames.classList.add("hidden");
+  aiName.classList.add("hidden");
+  welcomeScreen.classList.remove("hidden");
+}
+
+// Choose mode
+function chooseMode(selectedMode) {
+  mode = selectedMode;
+  welcomeScreen.classList.add("hidden");
+  nameScreen.classList.remove("hidden");
+  if(mode === "human") {
+    humanNames.classList.remove("hidden");
+  } else {
+    aiName.classList.remove("hidden");
+  }
+}
+
+// Start Game
+function startGame(level=null){
+  aiLevel = level;
+  nameScreen.classList.add("hidden");
+  humanNames.classList.add("hidden");
+  aiName.classList.add("hidden");
+  gameScreen.classList.remove("hidden");
+
+  // Set player names
+  if(mode === "human") {
+    const p1 = document.getElementById("player1Name").value || "Player 1";
+    const p2 = document.getElementById("player2Name").value || "Player 2";
+    playerNames = { X: p1, O: p2 };
+  } else {
+    const p = document.getElementById("playerName").value || "Player";
+    playerNames = { X: p, O: "Computer" };
+  }
+
+  board = ["","","","","","","","",""];
+  currentPlayer = "X";
+  statusText.textContent = `${playerNames[currentPlayer]}'s Turn`;
+  createBoard();
+}
+
+// Create Board
+function createBoard() {
+  game.innerHTML = "";
+  board.forEach((cell,index)=>{
+    const div = document.createElement("div");
+    div.classList.add("cell");
+    div.dataset.index = index;
+    div.textContent = cell;
+    div.onclick = ()=>makeMove(index);
+    game.appendChild(div);
+  });
+}
+
+// Make Move
+function makeMove(index){
+  if(board[index]!=="" || checkWin()) return;
+
+  board[index] = currentPlayer;
+  updateBoard();
+
+  if(checkWin()) {
+    statusText.textContent = `🎉 ${playerNames[currentPlayer]} Wins!`;
+    return;
+  } else if(board.every(c=>c!=="")) {
+    statusText.textContent = "🤝 Draw!";
+    return;
+  }
+
+  if(mode === "human") {
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    statusText.textContent = `${playerNames[currentPlayer]}'s Turn`;
+  } else {
+    currentPlayer = "O";
+    statusText.textContent = `Computer is thinking...`;
+    setTimeout(aiMove,500);
+  }
+}
+
+// Update Board Visual
+function updateBoard(){
+  board.forEach((cell,index)=>game.children[index].textContent=cell);
+}
+
+// Check Win
+function checkWin(){
+  const patterns = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  return patterns.some(p=>p.every(i=>board[i]===currentPlayer));
+}
+
+// Restart
+restartBtn.onclick = ()=>startGame(aiLevel);
+
+// --- AI Logic ---
+function aiMove(){
+  let empty = board.map((v,i)=>v===""?i:null).filter(v=>v!==null);
+  let moveIndex;
+
+  if(aiLevel==="easy") {
+    moveIndex = empty[Math.floor(Math.random()*empty.length)];
+  } else if(aiLevel==="medium") {
+    moveIndex = findBestMove("O") || findBestMove("X") || empty[Math.floor(Math.random()*empty.length)];
+  } else {
+    moveIndex = minimax(board,"O").index;
+  }
+
+  board[moveIndex] = "O";
+  updateBoard();
+
+  if(checkWin()){
+    statusText.textContent = "🎉 Computer Wins!";
+  } else if(board.every(c=>c!=="")){
+    statusText.textContent = "🤝 Draw!";
+  } else {
+    currentPlayer = "X";
+    statusText.textContent = `${playerNames[currentPlayer]}'s Turn`;
+  }
+}
+
+// Medium AI Helper
+function findBestMove(player){
+  for(let i=0;i<9;i++){
+    if(board[i]===""){
+      board[i]=player;
+      if(checkWin()){ board[i]=""; return i; }
+      board[i]="";
+    }
+  }
+  return null;
+}
+
+// Hard AI = Minimax
+function minimax(newBoard,player){
+  const avail = newBoard.map((v,i)=>v===""?i:null).filter(v=>v!==null);
+  if(checkWin()) return {score:-10};
+  if(avail.length===0) return {score:0};
+
+  let moves = [];
+  for(let i of avail){
+    let move = {};
+    move.index = i;
+    newBoard[i] = player;
+    let result = minimax(newBoard, player==="O"?"X":"O");
+    move.score = result.score;
+    newBoard[i] = "";
+    moves.push(move);
+  }
+
+  if(player==="O"){
+    return moves.reduce((a,b)=>b.score>a.score?b:a);
+  } else {
+    return moves.reduce((a,b)=>b.score<a.score?b:a);
+  }
+}
+</script>
+</body>
+</html>
